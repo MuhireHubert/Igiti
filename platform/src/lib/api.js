@@ -17,28 +17,6 @@ const previewGames = [
     image: "https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?auto=format&fit=crop&w=1200&q=85",
     status: "available",
   },
-  {
-    id: "wild-africa",
-    title: "Wild Africa",
-    category: "Wildlife",
-    description: "Meet the remarkable animals that make this continent extraordinary.",
-    difficulty: "Curious",
-    pieces: 100,
-    accent: "forest",
-    image: "https://images.unsplash.com/photo-1549366021-9f761d450615?auto=format&fit=crop&w=1200&q=85",
-    status: "coming-soon",
-  },
-  {
-    id: "africa-resources",
-    title: "The Wealth Beneath Us",
-    category: "Nature",
-    description: "Explore the resources and landscapes shaping African communities.",
-    difficulty: "Challenging",
-    pieces: 100,
-    accent: "gold",
-    image: "https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?auto=format&fit=crop&w=1200&q=85",
-    status: "coming-soon",
-  },
 ];
 
 export async function getGames({ signal, detail = false } = {}) {
@@ -54,18 +32,9 @@ export async function getGames({ signal, detail = false } = {}) {
   if (!response.ok) throw new Error("The game library could not be loaded.");
   const payload = await response.json();
   const games = (payload.data ?? []).flatMap((game) => {
-    if (!game.puzzles?.length) {
-      return [{
-        id: game.id,
-        title: game.title,
-        category: game.category,
-        description: game.description,
-        difficulty: "Relaxed",
-        pieces: 0,
-        image: game.thumbnailUrl || null,
-        status: "coming-soon",
-      }];
-    }
+    // A published game becomes visible only when it has an active puzzle.
+    // Players never see a placeholder or a time-limited "coming soon" card.
+    if (!game.puzzles?.length) return [];
     return game.puzzles.map((puzzle) => ({
       id: puzzle.id,
       // A game can have several puzzles that intentionally share its title.

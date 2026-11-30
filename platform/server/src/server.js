@@ -259,7 +259,7 @@ app.get("/v1/games", async (req, res, next) => {
   try {
     const includeDetail = String(req.query.detail || "") === "1";
     const games = await prisma.game.findMany({
-      where: { status: "PUBLISHED", publishedAt: { lte: new Date() } },
+      where: { status: "PUBLISHED" },
       orderBy: { publishedAt: "desc" },
       select: {
         id: true, slug: true, title: true, description: true, category: true,
@@ -659,7 +659,7 @@ async function resourceAccessForPlayer(player, resource, { requirePurchase = fal
 
 async function puzzleAccessForPlayer(player, puzzleId) {
   const puzzle = await prisma.puzzle.findFirst({
-    where: { id: puzzleId, isActive: true, game: { status: "PUBLISHED", publishedAt: { lte: new Date() } } },
+    where: { id: puzzleId, isActive: true, game: { status: "PUBLISHED" } },
     select: { id: true, metadata: true },
   });
   if (!puzzle) return { found: false, permitted: false, paid: false, offer: null };
@@ -681,7 +681,7 @@ async function puzzleAccessForPlayer(player, puzzleId) {
 // verified payment for the exact same named monthly/yearly product, without
 // extending its original term or accepting a browser assertion of payment.
 async function repairRecreatedPuzzleEntitlement(player, puzzleId) {
-  const puzzle = await prisma.puzzle.findFirst({ where: { id: puzzleId, isActive: true, game: { status: "PUBLISHED", publishedAt: { lte: new Date() } } }, select: { id: true, title: true } });
+  const puzzle = await prisma.puzzle.findFirst({ where: { id: puzzleId, isActive: true, game: { status: "PUBLISHED" } }, select: { id: true, title: true } });
   if (!puzzle) return false;
   const orders = await prisma.paymentOrder.findMany({ where: { playerId: player.id, provider: "PESAPAL", status: "PAID", paidAt: { not: null } }, orderBy: { paidAt: "desc" }, take: 40, select: { id: true, paidAt: true, metadata: true } });
   const match = orders.find((order) => {
@@ -868,7 +868,7 @@ async function dashboardForPlayer(player) {
   const now = new Date();
   const [publishedGames, progress, entitlements] = await Promise.all([
     prisma.game.findMany({
-      where: { status: "PUBLISHED", publishedAt: { lte: new Date() } },
+      where: { status: "PUBLISHED" },
       orderBy: [{ publishedAt: "desc" }, { title: "asc" }],
       select: { id: true, title: true, slug: true, coverImage: true, category: true, puzzles: { where: { isActive: true }, orderBy: { sortOrder: "asc" }, select: { id: true, title: true, slug: true, pieceCount: true, difficulty: true } } },
     }),
@@ -962,7 +962,7 @@ app.post("/v1/me/assignments", requirePlayer, async (req, res, next) => {
       resolvedSchoolId = school.id;
     }
     const game = await prisma.game.findFirst({
-      where: { id: gameId, status: "PUBLISHED", publishedAt: { lte: new Date() } },
+      where: { id: gameId, status: "PUBLISHED" },
       select: { puzzles: { where: { isActive: true }, select: { id: true }, take: 1 } },
     });
     if (!game?.puzzles[0]) return res.status(404).json({ error: "That published game is not available for assignment." });

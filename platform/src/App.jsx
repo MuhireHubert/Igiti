@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
   ArrowDownRight, ArrowRight, BookOpen, Check, ChevronDown, Compass,
-  Crown, Flame, Gamepad2, Globe2, Heart, Leaf, Menu, Puzzle, Search,
+  Crown, Flame, Gamepad2, Globe2, Heart, Leaf, Map, Menu, Puzzle, Search,
   ShieldCheck, Sparkles, Trophy, X, ChefHat, Drum, Landmark, Languages,
   Lightbulb, PawPrint, Route, Store, PartyPopper, UsersRound, Headphones, Download, Share,
 } from "lucide-react";
@@ -226,12 +226,12 @@ function App() {
               <Link className="button button-primary" to="/games">Play free games <ArrowRight size={17} /></Link>
               <Link className="button button-outline" to="/how-to-play"><span className="play-mini">▶</span> How it works</Link>
             </div>
-            <div className="hero-proof"><div className="proof-avatars"><span>⚡</span><span>🧩</span><span>🏆</span></div><span>Puzzles, scores, saves, and more quests ahead</span></div>
+            <div className="hero-proof"><div className="proof-avatars"><span><Flame size={15} /></span><span><Puzzle size={15} /></span><span><Trophy size={15} /></span></div><span>Puzzles, scores, saves, and more quests ahead</span></div>
           </div>
           <div className="hero-visual">
             <div className="hero-image-frame"><img src="https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?auto=format&fit=crop&w=1400&q=90" alt="The landscapes and rich natural beauty of Africa" /></div>
-            <div className="floating-note note-top"><span className="note-icon">🐘</span><span><b>Animal quests</b><small>Meet Africa's wildlife</small></span></div>
-            <div className="floating-note note-bottom"><span className="note-icon note-green">🧩</span><span><b>Picture puzzles</b><small>Learn with every piece</small></span></div>
+            <div className="floating-note note-top"><span className="note-icon"><PawPrint size={18} /></span><span><b>Animal quests</b><small>Meet Africa's wildlife</small></span></div>
+            <div className="floating-note note-bottom"><span className="note-icon note-green"><Puzzle size={18} /></span><span><b>Picture puzzles</b><small>Learn with every piece</small></span></div>
             <div className="hero-stamp"><span>READY</span><strong>▶</strong><span>LET'S PLAY</span></div>
           </div>
           <Link className="scroll-cue" to="/games">BROWSE THE COLLECTION <ChevronDown size={14} /></Link>
@@ -261,10 +261,10 @@ function App() {
 
           <div className="discovery-picks" aria-label="Explore game themes">
             <span>Browse by topic</span>
-            <button type="button" onClick={() => setSearch("animal")}>🐘 Amazing animals</button>
-            <button type="button" onClick={() => setSearch("landmark")}>🏛️ Landmarks</button>
-            <button type="button" onClick={() => setSearch("map")}>🗺️ Maps & geography</button>
-            <button type="button" onClick={() => setCategory("Nature")}>🌿 Nature</button>
+            <button type="button" onClick={() => setSearch("animal")}><PawPrint size={14} /> Amazing animals</button>
+            <button type="button" onClick={() => setSearch("landmark")}><Landmark size={14} /> Landmarks</button>
+            <button type="button" onClick={() => setSearch("map")}><Map size={14} /> Maps & geography</button>
+            <button type="button" onClick={() => setCategory("Nature")}><Leaf size={14} /> Nature</button>
             {search && <button type="button" className="discovery-clear" onClick={() => setSearch("")}>Show every game</button>}
           </div>
 
@@ -284,18 +284,18 @@ function App() {
           {loadError && <p className="inline-error" role="status">{loadError} Showing the preview collection where available.</p>}
           {source === "preview" && <p className="preview-note"><span /> Preview collection · Connect the API to load published games</p>}
           {freeGames.length > 0 && <section className="game-shelf game-shelf-free" aria-labelledby="free-games-title">
-            <div className="game-shelf-heading"><div><span className="shelf-icon">🎮</span><div><span className="eyebrow">START HERE</span><h3 id="free-games-title">Free to <em>play.</em></h3><p>Try these games right away—no payment needed.</p></div></div><span className="shelf-count">{freeGames.length} FREE GAME{freeGames.length === 1 ? "" : "S"}</span></div>
+            <div className="game-shelf-heading"><div><span className="shelf-icon"><Gamepad2 size={22} /></span><div><span className="eyebrow">START HERE</span><h3 id="free-games-title">Free to <em>play.</em></h3><p>Try these games right away—no payment needed.</p></div></div><span className="shelf-count">{freeGames.length} FREE GAME{freeGames.length === 1 ? "" : "S"}</span></div>
             <div className="game-grid">{freeGames.map((game) => <GameCard key={game.id} game={game} onSelect={(item) => navigate(`/games/${item.id}`)} />)}</div>
           </section>}
           <section className="game-shelf" aria-labelledby="all-games-title">
-            <div className="game-shelf-heading"><div><span className="shelf-icon">👑</span><div><span className="eyebrow">KEEP EXPLORING</span><h3 id="all-games-title">More games, more <em>stories.</em></h3><p>Unlock puzzles and card challenges for your next adventure.</p></div></div>{premiumGames.length > 0 && <span className="shelf-count">MEMBERS' PICKS</span>}</div>
+            <div className="game-shelf-heading"><div><span className="shelf-icon"><Crown size={22} /></span><div><span className="eyebrow">KEEP EXPLORING</span><h3 id="all-games-title">More games, more <em>stories.</em></h3><p>Unlock puzzles and card challenges for your next adventure.</p></div></div>{premiumGames.length > 0 && <span className="shelf-count">MEMBERS' PICKS</span>}</div>
             <div className="game-grid">
               {premiumGames.map((game) => <GameCard key={game.id} game={game} onSelect={(item) => navigate(`/games/${item.id}`)} />)}
               {visibleGames.length === 0 && <div className="empty-state"><Search size={26} /><h3>No stories found</h3><p>Try another search or clear one of your filters.</p><button className="text-action" onClick={() => { setCategory("All stories"); setDifficulty("All levels"); setSearch(""); }}>Clear filters <ArrowRight size={15} /></button></div>}
             </div>
           </section>
           <div className="library-foot"><span>More stories are on their way.</span><span>Designed in Africa <span className="africa-heart">♥</span> for everyone.</span></div>
-          <section className="family-invite"><div className="family-invite-icon">👨‍👩‍👧‍👦</div><div><span className="eyebrow">FOR PARENTS & EDUCATORS</span><h3>A safe, joyful space to learn together.</h3><p>Use Igiti Play at home or in class to build curiosity, cultural connection, and confidence.</p></div><Link className="button button-outline" to="/how-to-play">See how Igiti works <ArrowRight size={16} /></Link></section>
+          <section className="family-invite"><div className="family-invite-icon"><UsersRound size={29} /></div><div><span className="eyebrow">FOR PARENTS & EDUCATORS</span><h3>A safe, joyful space to learn together.</h3><p>Use Igiti Play at home or in class to build curiosity, cultural connection, and confidence.</p></div><Link className="button button-outline" to="/how-to-play">See how Igiti works <ArrowRight size={16} /></Link></section>
         </section>
 
         <section className="test-lab" id="games-under-test" aria-labelledby="test-lab-title">

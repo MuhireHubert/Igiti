@@ -34,7 +34,7 @@ export function GamesPage() {
   const collection = orderGamesForDiscovery([a54Game, ...games]);
   return <PageLayout eyebrow="CHOOSE YOUR ADVENTURE" title={<>What will you<br /><em>discover today?</em></>} subtitle="Start with a free game, spot amazing animals, find famous places, and build your next big story.">
     {error && <p className="inline-error">{error}</p>}
-    <p className="collection-start-note">✨ <strong>Free games first:</strong> choose one and start playing right away.</p>
+    <p className="collection-start-note"><Sparkles size={16} /> <strong>Free games first:</strong> choose one and start playing right away.</p>
     <div className="subpage-game-grid">{collection.map((game) => <Link to={`/games/${game.id}`} className="subpage-game" key={game.id}><img src={game.image} alt="" /><div><span>{isFreeGame(game) ? "FREE TO PLAY · " : ""}{game.category} · {game.pieces || "New"} pieces</span><h2>{game.title}</h2><p>{game.description}</p><strong>{isFreeGame(game) ? "Play for free" : "View game"} <ArrowRight size={15} /></strong></div></Link>)}</div>
     {games.length === 0 && !error && <p className="page-empty">The collection is being prepared. Please check back soon.</p>}
   </PageLayout>;

@@ -301,7 +301,7 @@ router.get("/overview", async (_req, res, next) => {
   try {
     const [games, publishedGames, puzzles, activePuzzles, players, savedProgress, completions, paidOrders, activeEntitlements] = await Promise.all([
       prisma.game.count(),
-      prisma.game.count({ where: { status: "PUBLISHED", publishedAt: { lte: new Date() } } }),
+      prisma.game.count({ where: { status: "PUBLISHED" } }),
       prisma.puzzle.count(),
       prisma.puzzle.count({ where: { isActive: true } }),
       prisma.playerProfile.count(),
