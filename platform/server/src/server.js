@@ -180,7 +180,9 @@ async function regionalOffer(offer, countryCode) {
 app.get("/v1/offers", async (req, res, next) => {
   try {
     const offers = await prisma.accessOffer.findMany({
-      where: { isActive: true, interval: { in: ["MONTHLY", "YEARLY"] } }, orderBy: [{ kind: "asc" }, { amountMinor: "asc" }],
+      // A-54 is sold only as the complete deck subscription. Historical
+      // individual-mode offers stay in the admin ledger but cannot be bought.
+      where: { isActive: true, interval: { in: ["MONTHLY", "YEARLY"] }, NOT: { resource: { startsWith: "card-mode:" } } }, orderBy: [{ kind: "asc" }, { amountMinor: "asc" }],
       select: { key: true, title: true, description: true, kind: true, resource: true, amountMinor: true, currency: true, interval: true, seatLimit: true },
     });
     const countryCode = normalizedCountry(req.query.country);
@@ -197,9 +199,9 @@ app.get("/v1/access-policy", async (_req, res, next) => {
       where: { resource: { in: ALL_ACCESS_RESOURCES }, isActive: true, amountMinor: { gt: 0 }, interval: { in: ["MONTHLY", "YEARLY"] } },
       select: { key: true, title: true, description: true, resource: true, amountMinor: true, currency: true, interval: true },
       orderBy: { amountMinor: "asc" },
-    }), prisma.accessOffer.findMany({ where: { isActive: true, resource: { startsWith: "card-mode:" }, interval: { in: ["MONTHLY", "YEARLY"] } }, select: { resource: true, amountMinor: true } })]);
+    }), prisma.accessOffer.findMany({ where: { isActive: true, resource: "card:all", amountMinor: { gt: 0 }, interval: { in: ["MONTHLY", "YEARLY"] } }, select: { resource: true, amountMinor: true } })]);
     res.set("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
-    res.json({ data: { catalogueRequiresSubscription: plans.length > 0, cardRequiresPayment: cardOffers.some((offer) => offer.amountMinor > 0), freeCardResources: cardOffers.filter((offer) => offer.amountMinor < 1).map((offer) => offer.resource), plans } });
+    res.json({ data: { catalogueRequiresSubscription: plans.length > 0, cardRequiresPayment: cardOffers.length > 0, freeCardResources: [], plans } });
   } catch (error) { next(error); }
 });
 
@@ -608,14 +610,17 @@ function recurringSubscriptionFor(offer, orderId, now = new Date()) {
 }
 
 async function resourceAccessForPlayer(player, resource, { requirePurchase = false } = {}) {
-  const eligibleOfferResources = resource.startsWith("card-mode:") ? [resource, "card:all"] : [resource];
+  const cardMode = resource.startsWith("card-mode:");
+  // Existing paid, individual mode access remains honoured until expiry, but
+  // new A-54 purchases go through the complete-deck subscription only.
+  const eligibleOfferResources = cardMode ? [resource, "card:all"] : [resource];
   const [directOffer, deckOffer, allAccessOffers, assignment] = await Promise.all([
     prisma.accessOffer.findFirst({
-      where: { resource, isActive: true, interval: { in: ["MONTHLY", "YEARLY"] } },
+      where: { resource: cardMode ? "card:all" : resource, isActive: true, interval: { in: ["MONTHLY", "YEARLY"] } },
       orderBy: { amountMinor: "asc" },
       select: { key: true, title: true, amountMinor: true, currency: true, interval: true, resource: true },
     }),
-    resource.startsWith("card-mode:") ? prisma.accessOffer.findFirst({ where: { resource: "card:all", isActive: true, amountMinor: { gt: 0 }, interval: { in: ["MONTHLY", "YEARLY"] } }, orderBy: { amountMinor: "asc" }, select: { key: true, title: true, amountMinor: true, currency: true, interval: true, resource: true } }) : Promise.resolve(null),
+    Promise.resolve(null),
     prisma.accessOffer.findMany({
       where: { resource: { in: ALL_ACCESS_RESOURCES }, isActive: true, amountMinor: { gt: 0 }, interval: { in: ["MONTHLY", "YEARLY"] } },
       select: { key: true, title: true, amountMinor: true, currency: true, interval: true, resource: true },
@@ -628,12 +633,12 @@ async function resourceAccessForPlayer(player, resource, { requirePurchase = fal
   // An active zero-price direct offer deliberately means free play. When an
   // item has no offer, it is also free; a catalogue pass must never turn a
   // specifically-free game into paid content.
-  if (directOffer && directOffer.amountMinor < 1) return { permitted: true, paid: false, offer: null, freePreview: true };
+  if (!cardMode && directOffer && directOffer.amountMinor < 1) return { permitted: true, paid: false, offer: null, freePreview: true };
   const offer = directOffer?.amountMinor > 0 ? directOffer : deckOffer;
-  if (!offer) return { permitted: true, paid: false, offer: null, freePreview: true };
   // Platform operators need access to test and administer paid content.
   const purchaseOffer = offer || allAccessOffers.find((item) => item.resource === (player.role === "SCHOOL" ? "plan:school:all" : "plan:user:all")) || allAccessOffers[0];
   if (["ADMIN", "OWNER", "CONTENT_MANAGER", "MODERATOR"].includes(player.role)) return { permitted: true, paid: true, offer: purchaseOffer, operator: true };
+  if (!offer) return { permitted: cardMode ? false : true, paid: cardMode, offer: null, configurationMissing: cardMode };
   if (assignment && await hasActiveSchoolResource(assignment.schoolId, eligibleOfferResources)) return { permitted: true, paid: true, offer: purchaseOffer, assignment };
   const now = new Date();
   const activeAccess = activeEntitlementFilters(now);

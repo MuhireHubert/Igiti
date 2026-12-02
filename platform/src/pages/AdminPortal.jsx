@@ -11,10 +11,6 @@ const blankGame = { slug: "", title: "", description: "", category: "Geography",
 const blankPuzzle = { slug: "", title: "", imageUrl: "", thumbnailUrl: "", playImageUrl: "", pieceCount: 60, difficulty: "RELAXED", allowedDifficulties: ["RELAXED"], funFactsText: "", access: "FREE", monthlyPrice: "", yearlyPrice: "", currency: "USD", sortOrder: 0, isActive: false };
 const blankCountryAsset = { country: "", imageUrl: "", thumbnailUrl: "", caption: "" };
 const blankOffer = { key: "", title: "", description: "", kind: "GAME", resource: "", amountMinor: "", currency: "USD", interval: "MONTHLY", seatLimit: "", isActive: false };
-const a54Modes = [
-  ["quick-facts", "Quick Facts Showdown"], ["matching", "Country Matching"], ["card-war", "Igiti Card War"], ["guess-country", "Guess the Country"],
-  ["who-am-i", "Who am I?"], ["regional", "Regional Challenges"], ["thematic", "Thematic Discovery"], ["roleplay", "Country Roleplay Day"],
-];
 const platformRoles = ["PLAYER", "SCHOOL", "TEACHER", "STUDENT", "MODERATOR", "CONTENT_MANAGER", "ADMIN", "OWNER"];
 const administratorRoles = new Set(["ADMIN", "OWNER"]);
 
@@ -458,21 +454,10 @@ export default function AdminPortal() {
     setTab("commerce");
   }
 
-  function startA54ModeOffer(mode, title) {
+  function startA54DeckOffer(interval = "MONTHLY") {
     setEditingOfferId(null);
-    setOfferForm({ key: `a54.${mode}.monthly`, title: `A-54: ${title} · Monthly access`, description: `Monthly access to the ${title} A-54 card-game mode while the subscription is active.`, kind: "GAME", resource: `card-mode:${mode}`, amountMinor: "5.99", currency: "USD", interval: "MONTHLY", seatLimit: "", isActive: false });
-    setTab("commerce");
-  }
-
-  function startA54FreeOffer(mode, title) {
-    setEditingOfferId(null);
-    setOfferForm({ key: `a54.${mode}.free`, title: `A-54: ${title} · Free play`, description: `Free access to the ${title} A-54 card-game mode.`, kind: "GAME", resource: `card-mode:${mode}`, amountMinor: "0", currency: "USD", interval: "MONTHLY", seatLimit: "", isActive: true });
-    setTab("commerce");
-  }
-
-  function startA54DeckOffer() {
-    setEditingOfferId(null);
-    setOfferForm({ key: "a54.deck.all.monthly", title: "A-54 Complete Card Deck · Monthly access", description: "Monthly access to all 108 Africa cards and every current A-54 mode while the subscription is active.", kind: "GAME", resource: "card:all", amountMinor: "12.99", currency: "USD", interval: "MONTHLY", seatLimit: "", isActive: false });
+    const annual = interval === "YEARLY";
+    setOfferForm({ key: `a54.deck.all.${interval.toLowerCase()}`, title: `A-54 Complete Card Deck · ${annual ? "Annual" : "Monthly"} access`, description: `${annual ? "Annual" : "Monthly"} access to all 108 Africa cards and every A-54 mode while the subscription is active.${annual ? " Annual access costs the same as ten months—two months are free." : ""}`, kind: "GAME", resource: "card:all", amountMinor: annual ? "29.90" : "2.99", currency: "USD", interval, seatLimit: "", isActive: false });
     setTab("commerce");
   }
 
@@ -482,23 +467,23 @@ export default function AdminPortal() {
     setOfferForm({
       key: school ? `plan.school.all.${interval.toLowerCase()}` : `plan.user.all.${interval.toLowerCase()}`,
       title: school ? `Igiti for Schools · ${interval === "YEARLY" ? "Annual" : "Monthly"} Plan` : `Igiti Play Pass · ${interval === "YEARLY" ? "Annual" : "Monthly"}`,
-      description: school ? `Full catalogue access for the school owner, teachers, and up to ${seatLimit || "your plan limit"} registered learners.` : "Full Igiti Play catalogue access while the membership is active.",
-      kind: "ACCOUNT", resource: school ? "plan:school:all" : "plan:user:all", amountMinor: school ? (interval === "YEARLY" ? "499" : "54.99") : (interval === "YEARLY" ? "129.99" : "14.99"), currency: "USD", interval, seatLimit, isActive: false,
+      description: school ? `Full catalogue access for the school owner, teachers, and up to ${seatLimit || "your plan limit"} registered learners.${interval === "YEARLY" ? " Annual access costs the same as ten months—two months are free." : ""}` : "Full Igiti Play catalogue access while the membership is active.",
+      kind: "ACCOUNT", resource: school ? "plan:school:all" : "plan:user:all", amountMinor: school ? (interval === "YEARLY" ? "599.90" : "59.99") : (interval === "YEARLY" ? "129.99" : "14.99"), currency: "USD", interval, seatLimit, isActive: false,
     });
     setTab("commerce");
   }
 
-  function startSchoolPlan(tier, title, seatLimit, amount) {
+  function startSchoolPlan(tier, title, seatLimit, interval, amount) {
     setEditingOfferId(null);
     setOfferForm({
-      key: `plan.school.${tier}.yearly`,
-      title: `Igiti for Schools · ${title}`,
-      description: `Full catalogue access for the school owner, teachers, and up to ${seatLimit} registered learners.`,
+      key: `plan.school.${tier}.${interval.toLowerCase()}`,
+      title: `Igiti for Schools · ${title} · ${interval === "YEARLY" ? "Annual" : "Monthly"}`,
+      description: `Full catalogue access for the school owner, teachers, and up to ${seatLimit} registered learners.${interval === "YEARLY" ? " Annual access costs the same as ten months—two months are free." : ""}`,
       kind: "ACCOUNT",
       resource: "plan:school:all",
       amountMinor: String(amount),
       currency: "USD",
-      interval: "YEARLY",
+      interval,
       seatLimit,
       isActive: false,
     });
@@ -670,9 +655,8 @@ export default function AdminPortal() {
           <section className="admin-panel"><div className="admin-panel-heading"><div><h2>{editingOfferId ? "Update offer" : "Game and account prices"}</h2><p>Only the owner can activate an offer. Checkout will always use this server-side price.</p></div>{editingOfferId && <button className="admin-icon-button" onClick={() => { setEditingOfferId(null); setOfferForm(blankOffer); }}><X size={16} /></button>}</div>
             {adminSession?.role === "OWNER" && <>
               <div className="admin-mode-pricing"><strong>Igiti Play Pass — subscription presets</strong><small>Subscriptions unlock the full paid catalogue only while active. A member may opt into recurring Visa/Mastercard billing during Pesapal checkout; it remains cancellable in Pesapal.</small><div><button type="button" className="admin-button admin-button-light" onClick={() => startAllAccessPlan("user", "MONTHLY")}>Player monthly · $14.99</button><button type="button" className="admin-button admin-button-light" onClick={() => startAllAccessPlan("user", "YEARLY")}>Player annual · $129.99</button></div></div>
-              <div className="admin-mode-pricing"><strong>Igiti for Schools — annual licences</strong><small>Annual school licences include the full catalogue and enforce active teacher/student seats. Review the price and activate only when ready.</small><div><button type="button" className="admin-button admin-button-light" onClick={() => startSchoolPlan("classroom", "Classroom", 25, 249)}>Classroom · 25 seats · $249/year</button><button type="button" className="admin-button admin-button-light" onClick={() => startSchoolPlan("starter", "School Starter", 100, 699)}>School Starter · 100 seats · $699/year</button><button type="button" className="admin-button admin-button-light" onClick={() => startSchoolPlan("growth", "School Growth", 300, 1499)}>School Growth · 300 seats · $1,499/year</button></div></div>
-              <div className="admin-mode-pricing"><strong>A-54 complete deck subscription</strong><small>Create a monthly or annual subscription for all 108 cards and every current A-54 mode. There is no lifetime purchase.</small><div><button type="button" className="admin-button admin-button-light" onClick={startA54DeckOffer}>A-54 deck monthly · $12.99</button></div></div>
-              <div className="admin-mode-pricing"><strong>A-54 individual mode access</strong><small>For each mode, choose free play or a monthly/yearly subscription. Saving an active $0 offer makes only that mode free; no lifetime option exists.</small><div>{a54Modes.map(([mode, title]) => <span key={mode}><button type="button" className="admin-button admin-button-light" onClick={() => startA54ModeOffer(mode, title)}>{title} · subscription</button><button type="button" className="admin-button admin-button-light" onClick={() => startA54FreeOffer(mode, title)}>{title} · free</button></span>)}</div></div>
+              <div className="admin-mode-pricing"><strong>Igiti for Schools — monthly or annual licences</strong><small>Annual school licences include the full catalogue and 12 months for the price of 10—two months free. They enforce active teacher/student seats.</small><div><button type="button" className="admin-button admin-button-light" onClick={() => startSchoolPlan("classroom", "Classroom", 25, "MONTHLY", 24.9)}>Classroom · 25 seats · $24.90/month</button><button type="button" className="admin-button admin-button-light" onClick={() => startSchoolPlan("classroom", "Classroom", 25, "YEARLY", 249)}>Classroom · 25 seats · $249/year · 2 months free</button><button type="button" className="admin-button admin-button-light" onClick={() => startSchoolPlan("starter", "School Starter", 100, "MONTHLY", 69.9)}>School Starter · 100 seats · $69.90/month</button><button type="button" className="admin-button admin-button-light" onClick={() => startSchoolPlan("starter", "School Starter", 100, "YEARLY", 699)}>School Starter · 100 seats · $699/year · 2 months free</button><button type="button" className="admin-button admin-button-light" onClick={() => startSchoolPlan("growth", "School Growth", 300, "MONTHLY", 149.9)}>School Growth · 300 seats · $149.90/month</button><button type="button" className="admin-button admin-button-light" onClick={() => startSchoolPlan("growth", "School Growth", 300, "YEARLY", 1499)}>School Growth · 300 seats · $1,499/year · 2 months free</button></div></div>
+              <div className="admin-mode-pricing"><strong>A-54 complete deck subscription</strong><small>A-54 is never free: all 108 cards and every A-54 mode unlock only through this deck subscription. The annual price gives two months free.</small><div><button type="button" className="admin-button admin-button-light" onClick={() => startA54DeckOffer("MONTHLY")}>A-54 deck · $2.99/month</button><button type="button" className="admin-button admin-button-light" onClick={() => startA54DeckOffer("YEARLY")}>A-54 deck · $29.90/year · 2 months free</button></div></div>
             </>}
             {adminSession?.role === "OWNER" && <button type="button" className="admin-button admin-button-light" onClick={openRegionalPricing}>Set Africa and international price tiers</button>}
             {adminSession?.role === "OWNER" && <form className="admin-form" onSubmit={saveOffer}>
