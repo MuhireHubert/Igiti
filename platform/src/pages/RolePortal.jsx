@@ -5,6 +5,7 @@ import { usePlayerAuth } from "../lib/PlayerAuthContext.jsx";
 import { getApiBaseUrl } from "../lib/api.js";
 import { deviceHeaders } from "../lib/device.js";
 import RoleWorkspace from "../components/RoleWorkspace.jsx";
+import PlayerAccount from "../components/PlayerAccount.jsx";
 import "./RolePortal.css";
 
 async function workspaceRequest(user) {
@@ -45,7 +46,7 @@ export default function RolePortal() {
   }, [user]);
 
   if (!ready) return <main className="role-portal-loading">Preparing your portal…</main>;
-  if (!user) return <Navigate to="/" replace />;
+  if (!user) return <main className="role-portal-loading role-portal-signin"><section><span className="portal-kicker">SUBSCRIPTIONS & ACCOUNT</span><h1>Sign in to see your plans.</h1><p>Use your Igiti account to review monthly or annual access, school plans, purchases, and secure Pesapal checkout.</p><PlayerAccount initialOpen afterSignInPath="/settings" /></section></main>;
   if (error) return <main className="role-portal-error"><h1>Your portal is unavailable</h1><p>{error}</p><Link to="/">Return to Igiti Play</Link></main>;
   if (!workspace) return <main className="role-portal-loading">Opening your role workspace…</main>;
   if (["ADMIN", "OWNER", "CONTENT_MANAGER", "MODERATOR"].includes(workspace.role)) return <Navigate to="/admin" replace />;

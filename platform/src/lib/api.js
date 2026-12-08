@@ -25,11 +25,24 @@ export async function getGames({ signal, detail = false } = {}) {
   // per-piece facts, so it must be freshly loaded when the player opens it.
   if (!detail && cachedCatalogue && Date.now() - cachedCatalogueAt < GAMES_CACHE_MS) return cachedCatalogue;
 
-  const response = await fetch(`${API_BASE}/v1/games${detail ? "?detail=1" : ""}`, {
-    headers: { Accept: "application/json" },
-    signal,
-  });
-  if (!response.ok) throw new Error("The game library could not be loaded.");
+  const endpoint = `${API_BASE}/v1/games${detail ? "?detail=1" : ""}`;
+  // A Render service can still be waking immediately after an inactive period.
+  // Retry the compact catalogue once so a temporary first response never leaves
+  // a player with only the locally-rendered A-54 card.
+  let response;
+  let failure;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      response = await fetch(endpoint, { headers: { Accept: "application/json" }, signal, cache: "no-store" });
+      if (response.ok) break;
+      failure = new Error("The game library could not be loaded.");
+    } catch (error) {
+      if (error?.name === "AbortError") throw error;
+      failure = error;
+    }
+    if (attempt === 0) await new Promise((resolve) => window.setTimeout(resolve, 1200));
+  }
+  if (!response?.ok) throw failure || new Error("The game library could not be loaded.");
   const payload = await response.json();
   const games = (payload.data ?? []).flatMap((game) => {
     // A published game becomes visible only when it has an active puzzle.

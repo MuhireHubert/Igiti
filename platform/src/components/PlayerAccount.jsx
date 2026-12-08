@@ -13,11 +13,11 @@ function authErrorMessage(error) {
   return error?.message || "We couldn't complete that request. Please try again.";
 }
 
-export default function PlayerAccount() {
+export default function PlayerAccount({ initialOpen = false, initialMode = "signin", afterSignInPath = "/settings" }) {
   const { user, ready, signIn, signUp, signOut, resetPassword, acceptSchoolInvite } = usePlayerAuth();
   const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState("signin");
+  const [open, setOpen] = useState(initialOpen);
+  const [mode, setMode] = useState(initialMode);
   const [email, setEmail] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -55,7 +55,7 @@ export default function PlayerAccount() {
         await signIn(email, password);
         if (inviteToken) await acceptSchoolInvite(inviteToken);
         setOpen(false);
-        navigate("/settings");
+        navigate(afterSignInPath);
       }
       setPassword("");
     } catch (err) {

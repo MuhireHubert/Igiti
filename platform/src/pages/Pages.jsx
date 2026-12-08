@@ -108,7 +108,7 @@ export function GamePage() {
           {accessMessage && <p className="inline-error" role="alert">{accessMessage}</p>}
           {requiresPurchase && <p className="game-price">Included with an active subscription</p>}
           <button className="button button-primary" onClick={startPuzzle} disabled={!cataloguePolicy || checkingAccess}>{!cataloguePolicy || checkingAccess ? "Checking access…" : requiresPurchase ? "View subscription plans" : "Play for free"} <ArrowRight size={16} /></button>
-          {requiresPurchase && <button className="text-action game-checkout-link" onClick={() => navigate("/workspace")}>Visit subscription plans <ArrowRight size={16} /></button>}
+          {requiresPurchase && <button className="text-action game-checkout-link" onClick={() => navigate("/settings")}>Visit subscription plans <ArrowRight size={16} /></button>}
         </div>
       </div>
       {playChoice && <PlayChoiceDialog gameTitle={game.title} onClose={() => setPlayChoice(false)} onSolo={() => { setStartTogether(false); setPlayChoice(false); setPlaying(true); }} onTogether={() => { setStartTogether(true); setPlayChoice(false); setPlaying(true); }} />}

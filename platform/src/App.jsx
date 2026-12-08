@@ -173,7 +173,7 @@ function GamePreview({ game, onBack }) {
           {accessMessage && <p className="inline-error" role="alert">{accessMessage}</p>}
           {requiresPurchase && <p className="game-price">{paid ? `Individual access · ${(Number(game.price.amountMinor) / 100).toFixed(2)} ${game.price.currency}` : "Subscriber access required"}</p>}
           <button className="button button-primary" onClick={startPuzzle} disabled={checkingAccess || !cataloguePolicy}>{checkingAccess || !cataloguePolicy ? "Checking access…" : requiresPurchase ? "View subscription plans" : "Play for free"} <ArrowRight size={17} /></button>
-          {requiresPurchase && <button className="text-action game-checkout-link" onClick={() => navigate("/workspace")}>View plans and secure checkout <ArrowRight size={16} /></button>}
+          {requiresPurchase && <button className="text-action game-checkout-link" onClick={() => navigate("/settings")}>View plans and secure checkout <ArrowRight size={16} /></button>}
         </div>
       </div>
       {playChoice && <PlayChoiceDialog gameTitle={game.title} onClose={() => setPlayChoice(false)} onSolo={() => { setStartTogether(false); setPlayChoice(false); setPlaying(true); }} onTogether={() => { setStartTogether(true); setPlayChoice(false); setPlaying(true); }} />}
