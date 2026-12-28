@@ -31,15 +31,15 @@ function formatTime(totalSeconds) {
 // Select an exact factor pair that is as close to square as possible instead,
 // while preferring a gently landscape board when both orientations are equal.
 // This keeps the image proportions and the physical size of each tile useful.
-function puzzleGrid(pieceCount) {
+function puzzleGrid(pieceCount, imageRatio = 1) {
   const count = Math.max(2, Math.floor(pieceCount));
-  let best = { columns: count, rows: 1, score: Math.abs(Math.log(count)) };
+  const targetRatio = Number.isFinite(imageRatio) && imageRatio > 0 ? imageRatio : 1;
+  let best = { columns: count, rows: 1, score: Math.abs(Math.log(count / targetRatio)) };
 
   for (let rows = 1; rows <= Math.sqrt(count); rows += 1) {
     if (count % rows !== 0) continue;
     const columns = count / rows;
-    const ratio = columns / rows;
-    const score = Math.abs(Math.log(ratio));
+    const score = Math.abs(Math.log((columns / rows) / targetRatio));
     if (score < best.score || (score === best.score && columns > best.columns)) {
       best = { columns, rows, score };
     }
@@ -57,7 +57,20 @@ export default function PuzzleGame({ game, onBack, startTogether = false }) {
   const apiBase = getApiBaseUrl();
   const cloudEligible = Boolean(user && apiBase && game.gameId && game.puzzleSlug);
   const pieceCount = Math.max(2, Number(game.pieces) || 60);
-  const { columns, rows } = useMemo(() => puzzleGrid(pieceCount), [pieceCount]);
+  const [imageRatio, setImageRatio] = useState(1);
+  useEffect(() => {
+    if (!game.image) return undefined;
+    let active = true;
+    const image = new Image();
+    image.onload = () => {
+      if (active && image.naturalWidth && image.naturalHeight) {
+        setImageRatio(image.naturalWidth / image.naturalHeight);
+      }
+    };
+    image.src = game.image;
+    return () => { active = false; image.onload = null; };
+  }, [game.image]);
+  const { columns, rows } = useMemo(() => puzzleGrid(pieceCount, imageRatio), [pieceCount, imageRatio]);
   const saveKey = `igiti-puzzle-progress:${game.slug || game.id || game.title}:${pieceCount}`;
   const [initialProgress] = useState(() => {
     try {
