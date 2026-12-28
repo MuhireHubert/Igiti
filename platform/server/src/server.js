@@ -90,7 +90,7 @@ app.use(cors({
     return callback(new Error("Origin is not allowed by CORS."));
   },
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization"],
+  allowedHeaders: ["Content-Type", "Authorization", "X-Igiti-Device-Id"],
 }));
 app.use(express.json({ limit: "64kb" }));
 app.use("/v1", rateLimit({
