@@ -15,7 +15,7 @@ const port = Number(process.env.PORT || 4000);
 // Render terminates TLS and forwards the original address in X-Forwarded-For.
 // Trust exactly the first proxy hop so rate limits remain per client.
 app.set("trust proxy", 1);
-const allowedOrigins = new Set(["http://localhost:5173", "https://play.igiti.africa", "https://buy.igiti.africa", "https://igiti.africa", "https://www.igiti.africa", ...(process.env.WEB_ORIGIN || "").split(",")]
+const allowedOrigins = new Set(["http://localhost:5173", "https://play.igiti.africa", "https://staging.play.igiti.africa", "https://buy.igiti.africa", "https://igiti.africa", "https://www.igiti.africa", ...(process.env.WEB_ORIGIN || "").split(",")]
   .map((origin) => origin.trim()).filter(Boolean));
 const bootstrapRoles = (() => {
   try {
