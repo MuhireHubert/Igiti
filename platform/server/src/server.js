@@ -257,40 +257,60 @@ app.get("/v1/integrations/igiti-admin/play-payments", async (req, res, next) => 
   } catch (error) { next(error); }
 });
 
-const catalogueCache = { data: null, freshUntil: 0, staleUntil: 0 };
+const catalogueCache = new Map();
 const CATALOGUE_TTL_MS = 60_000;
 const CATALOGUE_STALE_MS = 10 * 60_000;
 
-app.get("/v1/games", async (_req, res, next) => {
+app.get("/v1/games", async (req, res, next) => {
+  const includeDetail = String(req.query.detail || "") === "1";
+  const cacheKey = includeDetail ? "detail" : "catalogue";
+  const cached = catalogueCache.get(cacheKey);
   const now = Date.now();
-  if (catalogueCache.data && now < catalogueCache.freshUntil) {
-    res.set("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
-    return res.json({ data: catalogueCache.data, cached: true });
+  if (cached && now < cached.freshUntil) {
+    res.set("Cache-Control", includeDetail ? "private, no-store" : "public, max-age=30, stale-while-revalidate=60");
+    return res.json({ data: cached.data });
   }
   try {
     const games = await prisma.game.findMany({
-      where: { status: "PUBLISHED", publishedAt: { lte: new Date() } },
+      where: { status: "PUBLISHED" },
       orderBy: { publishedAt: "desc" },
       select: {
         id: true, slug: true, title: true, description: true, category: true,
-        coverImage: true, publishedAt: true,
+        coverImage: true, thumbnailUrl: true, playImageUrl: true, publishedAt: true,
         puzzles: {
           where: { isActive: true },
           orderBy: { sortOrder: "asc" },
-          select: { id: true, slug: true, title: true, imageUrl: true, pieceCount: true, difficulty: true },
+          select: { id: true, slug: true, title: true, imageUrl: true, thumbnailUrl: true, playImageUrl: true, pieceCount: true, difficulty: true, metadata: true },
         },
       },
     });
-    catalogueCache.data = games;
-    catalogueCache.freshUntil = Date.now() + CATALOGUE_TTL_MS;
-    catalogueCache.staleUntil = Date.now() + CATALOGUE_TTL_MS + CATALOGUE_STALE_MS;
-    res.set("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
-    return res.json({ data: games, cached: false });
+    const data = games.map((game) => ({
+      ...game,
+      puzzles: game.puzzles.map((puzzle) => {
+        const metadata = puzzle.metadata && typeof puzzle.metadata === "object" && !Array.isArray(puzzle.metadata) ? puzzle.metadata : {};
+        const { funFacts, ...catalogueMetadata } = metadata;
+        return {
+          ...puzzle,
+          imageUrl: includeDetail
+            ? (puzzle.playImageUrl || game.playImageUrl || puzzle.imageUrl)
+            : (puzzle.thumbnailUrl || game.thumbnailUrl || puzzle.imageUrl),
+          metadata: includeDetail ? metadata : catalogueMetadata,
+          requiresPurchase: metadata?.pricing?.access !== "FREE" && (Number(metadata?.pricing?.monthlyAmountMinor ?? metadata?.pricing?.amountMinor ?? 0) > 0 || Number(metadata?.pricing?.yearlyAmountMinor ?? 0) > 0),
+        };
+      }),
+    }));
+    catalogueCache.set(cacheKey, {
+      data,
+      freshUntil: Date.now() + CATALOGUE_TTL_MS,
+      staleUntil: Date.now() + CATALOGUE_TTL_MS + CATALOGUE_STALE_MS,
+    });
+    res.set("Cache-Control", includeDetail ? "private, no-store" : "public, max-age=30, stale-while-revalidate=60");
+    return res.json({ data });
   } catch (error) {
-    if (catalogueCache.data && Date.now() < catalogueCache.staleUntil) {
+    if (cached && Date.now() < cached.staleUntil) {
       console.warn("Serving stale game catalogue after database query failure.");
-      res.set("Cache-Control", "public, max-age=15, stale-while-revalidate=60");
-      return res.json({ data: catalogueCache.data, cached: true, stale: true });
+      res.set("Cache-Control", includeDetail ? "private, no-store" : "public, max-age=15, stale-while-revalidate=60");
+      return res.json({ data: cached.data });
     }
     return next(error);
   }
