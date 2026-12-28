@@ -186,6 +186,8 @@ function App() {
   const [games, setGames] = useState([]);
   const [source, setSource] = useState("preview");
   const [loadError, setLoadError] = useState("");
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [isLoadingGames, setIsLoadingGames] = useState(true);
   const [category, setCategory] = useState("All stories");
   const [difficulty, setDifficulty] = useState("All levels");
   const [search, setSearch] = useState("");
@@ -193,11 +195,14 @@ function App() {
 
   useEffect(() => {
     const controller = new AbortController();
+    setIsLoadingGames(true);
+    setLoadError("");
     getGames({ signal: controller.signal })
       .then((result) => { setGames(result.data); setSource(result.source); })
-      .catch((error) => { if (error.name !== "AbortError") setLoadError(error.message); });
+      .catch((error) => { if (error.name !== "AbortError") setLoadError(error.message); })
+      .finally(() => { if (!controller.signal.aborted) setIsLoadingGames(false); });
     return () => controller.abort();
-  }, []);
+  }, [loadAttempt]);
 
   const libraryGames = useMemo(() => [{
     id: "a54-card-game", kind: "card", title: "A-54: Africa Card Game", category: "Card game", description: "A 108-card deck: two cards for every African country, with eight ways to play.", difficulty: "All modes", pieces: 108, image: "/images/a54-card-game-thumbnail.png", status: "available",
@@ -281,7 +286,8 @@ function App() {
             </div>
           </div>
 
-          {loadError && <p className="inline-error" role="status">{loadError} Showing the preview collection where available.</p>}
+          {loadError && <p className="inline-error" role="status">{loadError} Showing the preview collection where available. <button type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>Try loading again</button></p>}
+          {isLoadingGames && games.length === 0 && <p className="preview-note" role="status">Waking up the game library…</p>}
           {source === "preview" && <p className="preview-note"><span /> Preview collection · Connect the API to load published games</p>}
           {freeGames.length > 0 && <section className="game-shelf game-shelf-free" aria-labelledby="free-games-title">
             <div className="game-shelf-heading"><div><span className="shelf-icon"><Gamepad2 size={22} /></span><div><span className="eyebrow">START HERE</span><h3 id="free-games-title">Free to <em>play.</em></h3><p>Try these games right away—no payment needed.</p></div></div><span className="shelf-count">{freeGames.length} FREE GAME{freeGames.length === 1 ? "" : "S"}</span></div>

@@ -31,7 +31,7 @@ export async function getGames({ signal, detail = false } = {}) {
   // a player with only the locally-rendered A-54 card.
   let response;
   let failure;
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+  for (let attempt = 0; attempt < 4; attempt += 1) {
     try {
       response = await fetch(endpoint, { headers: { Accept: "application/json" }, signal, cache: "no-store" });
       if (response.ok) break;
@@ -40,7 +40,7 @@ export async function getGames({ signal, detail = false } = {}) {
       if (error?.name === "AbortError") throw error;
       failure = error;
     }
-    if (attempt === 0) await new Promise((resolve) => window.setTimeout(resolve, 1200));
+    if (attempt < 3) await new Promise((resolve) => window.setTimeout(resolve, 1000 * (2 ** attempt)));
   }
   if (!response?.ok) throw failure || new Error("The game library could not be loaded.");
   const payload = await response.json();
